@@ -55,7 +55,7 @@ body.locked #login{display:block}#login section{display:grid;gap:12px}
 <script src="pdf.js"></script>
 <script>
 const $=s=>document.querySelector(s);
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxF-RCdjF1fKcWgESD5fR8Po7IksstSVP70rURk9wKXvYYn76Hb81oPxIcQTGCJ2C4/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzIYIGmB8BWDb1XY7Cez69UXBlTuBRvD3sG8hzmLrI1PNlYLQGeu0sptNbiqhHX_9AV/exec';
 const bn=v=>String(v??'').replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 const num=v=>parseFloat(String(v??'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)))||0;
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -145,19 +145,33 @@ function merge(other){const months=new Set();let changed=false;
  for(const k in other)if(valid(k,other[k])&&(!db[k]||other[k].t>db[k].t)){db[k]=other[k];changed=true;if(!k.endsWith('/doc'))months.add(k.split('/')[0])}
  months.forEach(stamp);if(changed)save();return months.size>0}
 async function sync(extra={}){
- if(!cfg.url)return;const s=$('#status');s.textContent=extra.action?'PDF তৈরি হচ্ছে…':'সিঙ্ক হচ্ছে…';
+ if(!cfg.url)return null;
+ const s=$('#status');
+ s.textContent=extra.action?'PDF তৈরি হচ্ছে…':'সিঙ্ক হচ্ছে…';
  try{
-  const response=await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:auth,data:db,...extra})});
+  const response=await fetch(cfg.url,{
+   method:'POST',
+   body:JSON.stringify({key:auth,data:db,...extra})
+  });
   const j=await response.json();
+  if(!response.ok)throw new Error('http_'+response.status);
   if(j.error)throw new Error(j.error);
   if(!j.data || typeof j.data!=='object')throw new Error('invalid_response');
-  if(merge(j.data)){clearTimeout(timer);timer=setTimeout(sync,3000);if(!document.activeElement.matches('input,textarea'))render()}
-  s.textContent='Google Sheet-এ সেভ হয়েছে';return j;
+  if(merge(j.data)){
+   clearTimeout(timer);
+   timer=setTimeout(sync,3000);
+   if(!document.activeElement.matches('input,textarea'))render();
+  }
+  s.textContent='Google Sheet-এ সেভ হয়েছে';
+  return j;
  }catch(e){
-  s.textContent=e.message==='key'?'লগইন তথ্য Apps Script-এর SECRET-এর সঙ্গে মিলছে না।':'সিঙ্ক হয়নি। ইন্টারনেট, URL ও Apps Script ডিপ্লয়মেন্ট দেখুন। তথ্য এই ডিভাইসে আছে।';
+  s.textContent=e.message==='key'?'লগইন তথ্য Apps Script-এর SECRET-এর সঙ্গে মিলছে না।':
+   e.message==='locked'?'অনেকবার ভুল চেষ্টা হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন।':
+   'সিঙ্ক হয়নি। ইন্টারনেট, Apps Script URL ও deployment পরীক্ষা করুন। ডিভাইসের তথ্য অক্ষত আছে।';
   return null;
  }
 }
+
 const pdfName=mo=>{const[y,m]=mo.split('-');return new Date(y,m-1).toLocaleDateString('en-US',{month:'long'})+'_'+y+'.pdf'};
 async function upload(mo,pdf){
  const j=await sync({action:'upload',name:pdfName(mo),pdf:pdf.output('datauristring').split(',')[1]});
@@ -216,40 +230,74 @@ async function unseal(x,k){
 function save(){saving=saving.then(async()=>write('mr-enc',await seal(db))).catch(()=>{$('#status').textContent='সেভ হয়নি।'})}
 $('#show').addEventListener('change',e=>{$('#pw').type=e.target.checked?'text':'password'});
 $('#login').addEventListener('submit',async e=>{
- e.preventDefault();const err=$('#err'),text=$('#uid').value.trim()+':'+$('#pw').value,box=read('mr-enc',null);
- if(!box){
-  if($('#pw').value.length<10){err.textContent='পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের দিন।';return}
+ e.preventDefault();
+ const err=$('#err');
+ const text=$('#uid').value.trim()+':'+$('#pw').value;
+ const box=read('mr-enc',null);
+
+ if(!box && $('#pw').value.length<10){
+  err.textContent='পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের দিন।';
+  return;
  }
- err.textContent='যাচাই হচ্ছে…';
+
+ err.textContent='সার্ভারে লগইন যাচাই হচ্ছে…';
+ $('#login button[type="submit"],#login button').disabled=true;
+
  try{
-  salt=box?unb64(box.salt):crypto.getRandomValues(new Uint8Array(16));
-  aes=await derive(text,salt);
-  db=box?await unseal(box,aes):read('mr-data',{});
-  cfg={url:APPS_SCRIPT_URL};
-  if(cfg.url){
-   // প্রতিবার সার্ভারে credentials যাচাই করা হবে
-   let j;
-   try{
-    const response=await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:text,data:{}})});
-    j=await response.json();
-   }catch(networkError){
-    err.textContent='সার্ভারে যাচাই করা যায়নি। ইন্টারনেট ও Apps Script URL পরীক্ষা করে আবার চেষ্টা করুন.';
-    return;
-   }
-   if(j.error){
-    err.textContent=j.error==='key'?'ইউজার আইডি বা পাসওয়ার্ড ভুল।':j.error==='locked'?'অনেকবার ভুল চেষ্টা হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন।':'সার্ভারে যাচাই করা যায়নি। কিছুক্ষণ পর চেষ্টা করুন।';
-    return;
-   }
+  // ১) আগে সার্ভারের credentials যাচাই করা হবে।
+  let response,j;
+  try{
+   response=await fetch(APPS_SCRIPT_URL,{
+    method:'POST',
+    body:JSON.stringify({key:text,data:{}})
+   });
+   j=await response.json();
+  }catch(networkError){
+   err.textContent='সার্ভারের সঙ্গে যোগাযোগ করা যায়নি। ইন্টারনেট ও Apps Script Web App URL পরীক্ষা করুন।';
+   return;
   }
+
+  if(!response.ok || j.error || j.success!==true || !j.data || typeof j.data!=='object'){
+   err.textContent=j.error==='key'?'ইউজার আইডি বা পাসওয়ার্ড Apps Script-এর SECRET-এর সঙ্গে মিলছে না।':
+    j.error==='locked'?'অনেকবার ভুল চেষ্টা হয়েছে। ১৫ মিনিট অপেক্ষা করে আবার চেষ্টা করুন।':
+    'সার্ভার লগইন যাচাই করতে পারেনি। Apps Script deployment পরীক্ষা করুন।';
+   return;
+  }
+
+  // ২) Server login successful. এবার এই ডিভাইসের encrypted backup খোলা হবে।
+  try{
+   salt=box?unb64(box.salt):crypto.getRandomValues(new Uint8Array(16));
+   aes=await derive(text,salt);
+   db=box?await unseal(box,aes):read('mr-data',{});
+  }catch(decryptError){
+   err.textContent='সার্ভার লগইন সফল, কিন্তু এই ডিভাইসের পুরোনো এনক্রিপ্ট করা ব্যাকআপ এই পাসওয়ার্ড দিয়ে খোলা যাচ্ছে না। পুরোনো পাসওয়ার্ড বা ব্যাকআপ প্রয়োজন।';
+   return;
+  }
+
   auth=text;
+  cfg={url:APPS_SCRIPT_URL};
+
   if(!box){
+   await saving;
    write('mr-enc',await seal(db));
-   if(read('mr-enc',null))try{localStorage.removeItem('mr-data')}catch{}
+   if(read('mr-enc',null)){
+    try{localStorage.removeItem('mr-data')}catch{}
+   }
   }
+
   try{sessionStorage.removeItem('mr-auth')}catch{}
-  err.textContent='';$('#pw').value='';
-  document.body.classList.remove('locked');render();autoSave();
- }catch{err.textContent='লগইন তথ্য সঠিক নয় অথবা ডিভাইসের এনক্রিপ্ট করা ব্যাকআপ খোলা যাচ্ছে না।'}
+  err.textContent='';
+  $('#pw').value='';
+  document.body.classList.remove('locked');
+  render();
+  autoSave();
+
+ }catch(error){
+  err.textContent='লগইন সম্পন্ন হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।';
+ }finally{
+  const button=$('#login button');
+  if(button)button.disabled=false;
+ }
 });
 try{sessionStorage.removeItem('mr-auth')}catch{}
 </script>
