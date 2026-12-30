@@ -55,12 +55,13 @@ body.locked #login{display:block}#login section{display:grid;gap:12px}
 <script src="pdf.js"></script>
 <script>
 const $=s=>document.querySelector(s);
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzBhFlox4Wm7bQMiZFmPv7zUpLXFrAg6KDTXAuf1d0L9WKPx50LJMSc590xTwQ4TW4y/exec';
 const bn=v=>String(v??'').replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 const num=v=>parseFloat(String(v??'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)))||0;
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{$('#status').textContent='সেভ হয়নি: ব্রাউজারের স্টোরেজ বন্ধ বা ভর্তি।'}};
-let db={},cfg={},tab='day',day=new Date().getDate(),timer;
+let db={},cfg={url:APPS_SCRIPT_URL},tab='day',day=new Date().getDate(),timer;
 const now=new Date(),thisMonth=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');$('#month').value=thisMonth;
 
 const key=p=>$('#month').value+'/'+p;
@@ -129,7 +130,7 @@ function render(){
   const c=cols();
   h+=`<section class="noprint"><h2>দিনভিত্তিক ছক</h2><div class="scroll"><table><tr><th>তারিখ</th>${c.map(x=>`<th>${x[1]}</th>`).join('')}</tr>${d.map((x,i)=>`<tr><th>${bn(i+1)}</th>${c.map(([k])=>`<td>${esc(cell(x[k]))}</td>`).join('')}</tr>`).join('')}</table></div></section>`;
  }else{
-  h=card('Google Sheet-এ ব্যাকআপ (ঐচ্ছিক)',`<label class="wide">Apps Script Web app URL<input id="url" value="${esc(cfg.url)}"></label><button class="main wide" data-act="save">সেভ করে সিঙ্ক করুন</button>`)
+  h=card('Google Sheet-এ ব্যাকআপ',`<p class="wide">Apps Script সংযুক্ত আছে। তথ্য স্বয়ংক্রিয়ভাবে সিঙ্ক হবে।</p><button class="main wide" data-act="sync">এখনই সিঙ্ক করুন</button>`)
   +card('ফাইল ব্যাকআপ',`<button data-act="export">ব্যাকআপ ডাউনলোড</button><label>ব্যাকআপ ফিরিয়ে আনুন<input type="file" id="file" accept=".json"></label>`);
    const months=[...new Set(Object.keys(db).map(k=>k.split('/')[0]))].sort().reverse();
   h+=card('আগের মাসের রিপোর্ট',months.length?`<label class="wide">মাস বেছে নিন<select id="old">${months.map(mo=>{const[y,m]=mo.split('-');return`<option value="${mo}">${new Date(y,m-1).toLocaleDateString('bn-BD',{month:'long'})} ${bn(y)}</option>`}).join('')}</select></label><button class="main wide" data-act="oldpdf">PDF ডাউনলোড করুন</button>`:'<div class="wide">এখনো কোনো মাসের তথ্য নেই।</div>');
@@ -178,9 +179,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(act==='pdf')exportPdf($('#month').value);
  if(act==='oldpdf')exportPdf($('#old').value);
  if(act==='logout')saving.then(()=>location.reload());
- if(act==='save'){const url=$('#url').value.trim();
-  if(url&&!okUrl(url)){$('#status').textContent='URL টি https://script.google.com/…/exec হতে হবে।';return}
-  cfg={url};write('mr-cfg',cfg);sync()}
+ if(act==='sync')sync();
  if(act==='export'){const a=document.createElement('a');seal(db).then(x=>{a.href=URL.createObjectURL(new Blob([JSON.stringify(x)]));a.download='report-backup.json';a.click()})}
 });
 document.addEventListener('input',e=>{const{p,k}=e.target.dataset;if(!p)return;
@@ -193,7 +192,6 @@ document.addEventListener('change',async e=>{
 });
 // লগইন: কোনো পাসওয়ার্ড বা হ্যাশ কোডে নেই। ডিভাইসের তথ্য পাসওয়ার্ড দিয়ে এনক্রিপ্ট থাকে।
 let auth='',aes,salt,saving=Promise.resolve();
-const okUrl=u=>/^https:\/\/script\.google\.com\/[\w\-./]+\/exec$/.test(u);
 const b64=a=>{let s='';new Uint8Array(a).forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function derive(text,s){
@@ -221,7 +219,7 @@ $('#login').addEventListener('submit',async e=>{
   salt=box?unb64(box.salt):crypto.getRandomValues(new Uint8Array(16));
   aes=await derive(text,salt);
   db=box?await unseal(box,aes):read('mr-data',{});
-  cfg=read('mr-cfg',{});if(cfg.url&&!okUrl(cfg.url))cfg={};
+  cfg={url:APPS_SCRIPT_URL};
   if(!box&&cfg.url){
    // প্রথমবার: টাইপ ভুলে যেন ডেটা আটকে না যায়, তাই সার্ভারে পাসওয়ার্ড যাচাই
    let j;try{j=await(await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:text,data:{}})})).json()}catch{err.textContent='সার্ভারে যাচাই করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।';return}
