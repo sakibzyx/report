@@ -31,7 +31,14 @@ small{color:var(--gold)}.wide{grid-column:1/-1}
 #strip .sel{outline:3px solid var(--gold)}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 nav button{flex:1;max-width:160px;border:0}nav .on{background:var(--green);color:var(--on)}
-.scroll{overflow-x:auto}.daily-report table{min-width:980px;width:100%}.daily-report td,.daily-report th{text-align:center}table{border-collapse:collapse;font-size:.8rem;white-space:nowrap}td,th{border:1px solid var(--line);padding:4px 8px;text-align:center}
+.scroll{overflow:auto;max-height:70vh;position:relative;overscroll-behavior:contain}
+.daily-report table{min-width:1500px;width:100%;border-collapse:separate;border-spacing:0}
+.daily-report td,.daily-report th{text-align:center;background:var(--card)}
+.daily-report thead th{position:sticky;top:0;z-index:5;background:var(--green);color:var(--on)}
+.daily-report thead th:first-child{left:0;z-index:8}
+.daily-report tbody th:first-child{position:sticky;left:0;z-index:3;background:var(--card)}
+.daily-report thead th,.daily-report tbody th:first-child{box-shadow:1px 1px 0 var(--line)}
+.daily-report td,.daily-report th{min-width:58px}table{border-collapse:collapse;font-size:.8rem;white-space:nowrap}td,th{border:1px solid var(--line);padding:4px 8px;text-align:center}
 #status{font-size:.8rem;color:var(--mute);text-align:center}
 #print{display:none}
 @media(min-width:900px){
@@ -65,7 +72,7 @@ body.locked #login{display:block}#login section{display:grid;gap:12px}
 </head>
 <body class="locked">
 <form id="login"><section><h1>মাসিক রিপোর্টে প্রবেশ</h1>
-<label>ইউজার আইডি<input id="uid" autocomplete="username" inputmode="numeric" required></label>
+<label>ইউজার আইডি<input id="uid" autocomplete="username" inputmode="text" required></label>
 <label>পাসওয়ার্ড<input id="pw" type="password" autocomplete="current-password" required></label>
 <label class="check"><input type="checkbox" id="show">পাসওয়ার্ড দেখুন</label>
 <button class="main">প্রবেশ করুন</button><small id="err" role="alert"></small></section></form>
@@ -108,7 +115,7 @@ const get=p=>db[key(p)]?.v||{};
 function put(p,f,v){db[key(p)]={t:Date.now(),v:{...get(p),[f]:v}};stamp($('#month').value);clearTimeout(timer);timer=setTimeout(sync,3000)}
 const size=(mo=$('#month').value)=>{const[y,m]=mo.split('-');return new Date(y,m,0).getDate()};
 const days=(mo=$('#month').value)=>Array.from({length:size(mo)},(_,i)=>db[mo+'/d'+(i+1)]?.v||{});
-const TICKS=[['sc','আত্মসমালোচনা'],['npc','পত্রিকা পড়া'],['exc','শরীরচর্চা']];
+const TICKS=[['npc','পত্রিকা পাঠ'],['exc','শরীরচর্চা'],['sc','আত্মসমালোচনা']];
 const cols=()=>DAILY.flatMap(x=>x[1]).concat(TICKS);
 const cell=v=>v===true?'✓':bn(v||'');
 
@@ -120,7 +127,7 @@ const DAILY=[
 ['পড়াশোনা','pt:পাঠ্যপুস্তক (ঘণ্টা)'],['ক্লাসে উপস্থিতি','att:ক্লাসে উপস্থিতি'],['নামাজ (ওয়াক্ত)','nj:জামায়াত,nk:কাজা'],
 ['যোগাযোগ','c1:সদস্য,c2:সাথী,c3:কর্মী,c4:সমর্থক,c5:বন্ধু,c6:মেধাবী ছাত্র,c7:শুভাকাঙ্ক্ষী,c8:মুহাররমা'],
 ['বিতরণ','b1:সাহিত্য,b2:ম্যাগাজিন,b3:স্টিকার/কার্ড,b4:উপহার'],
-['সাংগঠনিক ও অন্যান্য (ঘণ্টা)','dw:দাওয়াতি কাজ,ot:অন্যান্য সাংগঠনিক,np:পত্রিকা পাঠ,ex:শরীরচর্চা']
+['সাংগঠনিক ও অন্যান্য (ঘণ্টা)','dw:দাওয়াতি কাজ,ot:অন্যান্য সাংগঠনিক']
 ].map(([t,s])=>[t,s.split(',').map(x=>x.split(':'))]);
 
 // monthly aggregates
@@ -148,14 +155,14 @@ const M=[
 ['বিতরণ',[['v1','ইসলামী সাহিত্য',sum('b1')],['v2','ছাত্রসংবাদ'],['v3','ক্লাস রুটিন'],['v4','কিশোর পত্রিকা'],['v5','ইংরেজি পত্রিকা'],['v6','স্টিকার/কার্ড',sum('b3')],['v7','Y.W'],['v8','পরিচিতি'],['v9','উপহার/মেসেজ/ই-মেইল',sum('b4')]]],
 ['বৃদ্ধি (সংখ্যা ও নাম)',['সদস্য','সদস্য প্রার্থী','সাথী','সাথী প্রার্থী','কর্মী','সমর্থক','বন্ধু','শুভাকাঙ্ক্ষী'].flatMap((l,i)=>[['g'+i,l+': সংখ্যা'],['gn'+i,l+': নাম']])],
 ['বায়তুলমাল',[['m1','পরিশোধের তারিখ'],['m2','ব্যক্তিগত বৃদ্ধি (টাকা)'],['m3','মোট বৃদ্ধি (টাকা)'],['m4','ছাত্রকল্যাণ (টাকা)'],['m5','টেবিল ব্যাংক (টাকা)'],['m6','কলসি/হাঁড়ি (টি)']]],
-['বিবিধ',[['sa','আত্মসমালোচনা (দিন)',cnt('sc')],['ed','শরীরচর্চা: দিন',cnt('ex','exc')],['ea','শরীরচর্চা: গড় ঘণ্টা',avg('ex')],['nd','পত্রিকা: দিন',cnt('np','npc')],['ne','পত্রিকা: গড় ঘণ্টা',avg('np')],['r1','আত্মীয়স্বজন (পুরুষ) যোগাযোগ (জন)'],['r2','গ্রুপ দাওয়াতি কাজ (বার)'],['r3','দাওয়াতি মেসেজ প্রেরণ'],['r4','দাওয়াতি ই-মেইল প্রেরণ'],['r5','অমুসলিম বন্ধু যোগাযোগ (জন)'],['r6','বন্ধু সংগঠনের সাথে যোগাযোগ (জন)'],['r7','কম্পিউটার শিক্ষা (দিন)'],['r8','ভাষা শিক্ষা (দিন)'],['r9','অন্যান্য'],['s1','দায়িত্বশীলকে রিপোর্ট দেখানো (বার)'],['s2','দেখানোর তারিখ']]],
+['বিবিধ',[['sa','আত্মসমালোচনা (দিন)',cnt('sc')],['ed','শরীরচর্চা: দিন',cnt('exc')],['nd','পত্রিকা পাঠ: দিন',cnt('npc')],['r1','আত্মীয়স্বজন (পুরুষ) যোগাযোগ (জন)'],['r2','গ্রুপ দাওয়াতি কাজ (বার)'],['r3','দাওয়াতি মেসেজ প্রেরণ'],['r4','দাওয়াতি ই-মেইল প্রেরণ'],['r5','অমুসলিম বন্ধু যোগাযোগ (জন)'],['r6','বন্ধু সংগঠনের সাথে যোগাযোগ (জন)'],['r7','কম্পিউটার শিক্ষা (দিন)'],['r8','ভাষা শিক্ষা (দিন)'],['r9','অন্যান্য'],['s1','দায়িত্বশীলকে রিপোর্ট দেখানো (বার)'],['s2','দেখানোর তারিখ']]],
 ['দায়িত্বশীলের পরামর্শ ও স্বাক্ষর',[['adv','পরামর্শ'],['sig','স্বাক্ষর (নাম) ও তারিখ']]]
 ];
 
 const box=(p,k,l,val,extra='',cls='')=>{
  const isDuration=DURATION_KEYS.has(k);
  const shown=isDuration&&val!==''&&val!==undefined?formatDuration(durationMinutes(val)):val;
- const attrs=isDuration?'inputmode="numeric" placeholder="ঘণ্টা:মিনিট (যেমন ০১:৩০)" pattern="[0-9০-৯]{1,3}:[0-9০-৯]{1,2}"':extra;
+ const attrs=isDuration?'inputmode="text" placeholder="HH:MM (যেমন 01:30)" pattern="[0-9]{1,3}:[0-9]{1,2}"':extra;
  return `<label class="${cls}">${l}${k==='adv'?`<textarea rows="3" data-p="${p}" data-k="${k}">${esc(val)}</textarea>`:`<input data-p="${p}" data-k="${k}" value="${esc(shown)}" ${attrs}>`}</label>`;
 };
 const card=(t,h)=>`<section><h2>${t}</h2><div class="grid">${h}</div></section>`;
@@ -180,7 +187,7 @@ function render(){
   const v=get('report'),p=get('plan'),d=days();
   h=`<p class="noprint"><button class="main" data-act="pdf">পুরো মাসের PDF এক্সপোর্ট</button></p>`;
   const c=cols();
-  h+=`<section class="noprint daily-report"><h2>দিনভিত্তিক ছক</h2><div class="scroll"><table><tr><th>তারিখ</th>${c.map(x=>`<th>${x[1]}</th>`).join('')}</tr>${d.map((x,i)=>`<tr><th>${bn(i+1)}</th>${c.map(([k])=>`<td>${esc(cell(x[k]))}</td>`).join('')}</tr>`).join('')}</table></div></section>`;
+  h+=`<section class="noprint daily-report"><h2>দিনভিত্তিক ছক</h2><div class="scroll"><table><thead><tr><th>তারিখ</th>${c.map(x=>`<th>${x[1]}</th>`).join('')}</tr></thead><tbody>${d.map((x,i)=>`<tr><th>${bn(i+1)}</th>${c.map(([k])=>`<td>${esc(k==='np'?(x.npc?'✓':''):k==='ex'?(x.exc?'✓':''):cell(x[k]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
  }else{
   h=card('Google Sheet-এ ব্যাকআপ',`<p class="wide">Apps Script সংযুক্ত আছে। তথ্য স্বয়ংক্রিয়ভাবে সিঙ্ক হবে।</p><button class="main wide" data-act="sync">এখনই সিঙ্ক করুন</button>`)
   +card('ফাইল ব্যাকআপ',`<button data-act="export">ব্যাকআপ ডাউনলোড</button><label>ব্যাকআপ ফিরিয়ে আনুন<input type="file" id="file" accept=".json"></label>`);
