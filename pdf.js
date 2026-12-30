@@ -3,16 +3,16 @@ const PDFCSS=`.pg{width:794px;min-height:1123px;padding:34px 44px;background:#ff
 .pg *{box-sizing:border-box;margin:0;padding:0}
 .pg .frame{border:1.5px solid #222;padding:8px 11px 14px}
 .pg .c{text-align:center}.pg .t{font:700 23px/1.6 'Noto Serif Bengali',serif;text-align:center}
-.pg .r{display:flex;align-items:flex-end;gap:4px;min-height:21px;white-space:nowrap}
-.pg .f{flex:1;min-width:24px;min-height:18px;background:#f1f3fd;border-bottom:1.5px dotted #444;padding:0 3px;white-space:normal;overflow-wrap:anywhere}
+.pg .r{display:flex;align-items:center;gap:4px;min-height:21px;white-space:nowrap;text-align:center}
+.pg .f{flex:1;min-width:24px;min-height:18px;background:#f1f3fd;border-bottom:1.5px dotted #444;padding:0 3px;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .pg .two{display:grid;grid-template-columns:54% 46%;border:1px solid #222;border-bottom:0}
 .pg .two>div{padding:4px 6px;border-bottom:1px solid #222;min-width:0}.pg .two>div:nth-child(odd){border-right:1px solid #222}
 .pg b,.pg th{font-weight:600}
 .pg table{width:100%;border-collapse:collapse;table-layout:fixed;white-space:normal}
-.pg td,.pg th{border:1px solid #222;padding:1px 4px 3px;vertical-align:middle;overflow-wrap:anywhere}
+.pg td,.pg th{border:1px solid #222;padding:1px 4px 3px;vertical-align:middle;overflow-wrap:anywhere;text-align:center}
 .pg td.f{background:#f1f3fd;border:1px solid #222}
 .pg .land-t th{font-size:12px;vertical-align:top;text-align:left;line-height:1.35}
-.pg .land-t td{height:33px;text-align:center;background:#f1f3fd;font-size:11px}
+.pg .land-t td{height:33px;text-align:center;background:#f1f3fd;font-size:11px}.pg .r,.pg .two,.pg table{ text-align:center }.pg .r .f{display:inline-flex;align-items:center;justify-content:center;text-align:center}
 .pg .land-t td:first-child{background:#fff;font-size:14px}`;
 
 function formPage(mo,isPlan){
@@ -31,10 +31,10 @@ function formPage(mo,isPlan){
 <div class="t">${isPlan?'মাসিক পরিকল্পনা':'একনজরে মাসিক রিপোর্ট'}</div>
 <div class="r"><span>মাস :</span><span class="f" style="flex:3">${new Date(y,m-1).toLocaleDateString('bn-BD',{month:'long'})}</span><span style="margin-left:90px">সাল :</span><span class="f">${esc(bn(y))}</span></div>
 <div class="two" style="margin-top:6px">
-<div>${h('কুরআন অধ্যয়ন')}${r(f('● মোট দিন','qd'),f('● গড় আয়াত','qv'))}${r(f('● সূরার নাম','qn'),f('● দারস প্রস্তুত','qr'))}${r(f('● মুখস্থ : আয়াত','qm'),f('; অর্থসহ সূরা','qt'))}</div>
+<div>${h('কুরআন অধ্যয়ন')}${r(f('● মোট দিন','qd'),f('● গড় আয়াত','qv'))}${r(f('● দারস প্রস্তুত','qr'))}${r(f('● মুখস্থ : আয়াত','qm'))}</div>
 <div>${h('হাদিস অধ্যয়ন')}${r(f('● মোট দিন','hdays'),f('● গড় হাদিস','ha'))}${r(f('● গ্রন্থ/বিষয়','hb'),f('● দারস প্রস্তুত','hr'))}${r(f('● মুখস্থ','hm'),f('; বিষয়','ht'))}</div>
-<div>${h('সাহিত্য অধ্যয়ন')}${r(f('● মোট পৃষ্ঠা','lt'),f('ইসলামী','li'),f('অন্যান্য','lo'))}${r(f('● বইয়ের নাম','lb'))}${r('<span class="f"></span>')}${r(f('● বই নোট','ln'),f('আলোচনা নোট','ld'))}</div>
-<div>${h('পাঠ্যপুস্তক অধ্যয়ন')}${r(f('● মোট দিন','pd'),f('গড় ঘণ্টা','pa'))}${r(h('ক্লাসে উপস্থিতি:'),f('মোট ক্লাস','cl'),f('উপস্থিতি','cp'))}<div>${h('নামাজ')}</div>${isPlan?'<div style="font-size:12px">● প্রতি ওয়াক্ত নামাজ জামায়াতে আদায় করা হবে ইনশাআল্লাহ<br>● কিছু নফল নামায/ইবাদত আদায় করা হবে ইনশাআল্লাহ</div>':r(f('● জামায়াত','nt','ওয়াক্ত'),f('; গড়','na'))+r(f('● কাজা','nq','ওয়াক্ত'))}</div>
+<div>${h('সাহিত্য অধ্যয়ন')}${r(f('● বইয়ের নাম','lb'))}${r(f('● বই নোট','ln'),f('আলোচনা নোট','ld'))}</div>
+<div>${h('পাঠ্যপুস্তক অধ্যয়ন')}${r(f('● মোট দিন','pd'),f('গড় ঘণ্টা','pa'))}<div>${h('নামাজ')}</div>${isPlan?'<div style="font-size:12px">● প্রতি ওয়াক্ত নামাজ জামায়াতে আদায় করা হবে ইনশাআল্লাহ<br>● কিছু নফল নামায/ইবাদত আদায় করা হবে ইনশাআল্লাহ</div>':r(f('● জামায়াত','nt','ওয়াক্ত'),f('; গড়','na'))+r(f('● কাজা','nq','ওয়াক্ত'))}</div>
 <div>${h('যোগাযোগ')}${r(f('সদস্য','c1'),f('সাথী','c2'),f('কর্মী','c3'))}${r(f('সমর্থক','c4'),f('বন্ধু','c5'),f('শুভাকাঙ্ক্ষী','c7'))}${r(f('স্কুল ছাত্র','sc'),f('মেধাবী ছাত্র','c6'),f('শিক্ষক','te'))}${r(f('মুহাররমা','c8'),f('ভিআইপি','vip'))}</div>
 <div>${h('সাংগঠনিক দায়িত্ব পালন')}${r(f(isPlan?'● মোট দিন':'● দিন','od'),f('গড় ঘণ্টা','oa'))}<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px dashed #222"><div><div class="c"><b>দাওয়াতি কাজ</b></div>${r(f('দিন','dd'))}${r(f('গড় ঘণ্টা','da'))}</div><div><div class="c"><b>অন্যান্য সাংগঠনিক কাজ</b></div>${r(f('দিন','xd'))}${r(f('গড় ঘণ্টা','xa'))}</div></div></div></div>
 ${h('বিতরণ')}<table>${dist.map(x=>`<tr><td>${x[0]}</td>${td(x[1])}<td>${x[2]}</td>${td(x[3])}<td>${x[4]}</td>${td(x[5])}</tr>`).join('')}</table>
@@ -49,16 +49,16 @@ ${h('বিবিধ')}<div style="font-size:11.5px">${r(f('● আত্মস�
 function dailyPage(mo,from,to,total){
  const d=days(mo);
  // প্রতিটি কলামে কোন কোন ঘর যাবে
- const C=[['qs','qa'],['hd'],['si','so'],['pt'],['ct','ca'],['nj','nk'],['c1','c2','c3','c4'],['c5','c6','c7','c8'],['b1','b2','b3','b4'],['dw'],['ot'],['np'],['ex'],['sc']];
- const W=[5,6.5,5.5,6.5,6.5,5.5,7,7.5,8,7.5,5.5,7,4.5,4.5,4.5];
+ const C=[['qa'],['hd'],['pt'],['att'],['nj','nk'],['c1','c2','c3','c4'],['c5','c6','c7','c8'],['b1','b2','b3','b4'],['dw'],['ot'],['np'],['ex'],['sc']];
+ const W=[5,6,6,7,6,8,9,9,9,8,8,6,6,7];
  const tick={np:'npc',ex:'exc'};
  const cell=(x,keys)=>{
   const v=keys.map(k=>x[k]===true?'✓':x[k]?bn(x[k]):x[tick[k]]?'✓':'');
-  return v.some(Boolean)?esc(keys.length>1?v.map(a=>a||'–').join(keys[0]==='qs'?'\n':'/'):v[0]).replace(/\n/g,'<br>'):'';
+  return v.some(Boolean)?esc(keys.length>1?v.map(a=>a||'–').join('/'):v[0]).replace(/\n/g,'<br>'):'';
  };
- const sums=Object.fromEntries(C.flat().map(k=>[k,k==='qs'?'':k==='sc'?cnt(k)(d):sum(k)(d)||(tick[k]?cnt(tick[k])(d):0)||'']));
+ const sums=Object.fromEntries(C.flat().map(k=>[k,k==='att'?d.some(x=>x.att===true):k==='sc'?cnt(k)(d):sum(k)(d)||(tick[k]?cnt(tick[k])(d):0)||'']));
  const L=(t,...a)=>t+a.map(x=>'<br>■ '+x).join('');
- const head=['কুরআন<br>'+L('অধ্যয়ন','সূরা','আয়াত'),'হাদিস<br>'+L('অধ্যয়ন','সংখ্যা'),'সাহিত্য<br>'+L('অধ্যয়ন','ইসলামী','অন্যান্য'),'পাঠ্যপুস্তক<br>'+L('অধ্যয়ন','ঘণ্টা'),L('ক্লাস','সংখ্যা','উপস্থিতি'),L('নামাজ','জামায়াত','কাজা'),L('যোগাযোগ','সদস্য','সাথী','কর্মী','সমর্থক'),L('যোগাযোগ','বন্ধু','মেধাবী ছাত্র','শুভাকাঙ্ক্ষী','মুহার্‌রমা'),L('বিতরণ','সাহিত্য','ম্যাগাজিন','স্টিকার/কার্ড','উপহার')];
+ const head=['কুরআন<br>'+L('অধ্যয়ন','আয়াত'),'হাদিস<br>'+L('অধ্যয়ন','সংখ্যা'),'পাঠ্যপুস্তক<br>'+L('অধ্যয়ন','ঘণ্টা'),'ক্লাসে<br>উপস্থিতি<br>☑',L('নামাজ','জামায়াত','কাজা'),L('যোগাযোগ','সদস্য','সাথী','কর্মী','সমর্থক'),L('যোগাযোগ','বন্ধু','মেধাবী ছাত্র','শুভাকাঙ্ক্ষী','মুহার্‌রমা'),L('বিতরণ','সাহিত্য','ম্যাগাজিন','স্টিকার/কার্ড','উপহার')];
  let rows='';
  for(let i=from;i<=to;i++)rows+=`<tr><td>${bn(i)}</td>${C.map(k=>`<td>${cell(d[i-1]||{},k)}</td>`).join('')}</tr>`;
  if(total)rows+=`<tr><td>মোট</td>${C.map(k=>`<td>${cell(sums,k)}</td>`).join('')}</tr>`;
