@@ -175,7 +175,7 @@ async function sync(extra={}){
 const pdfName=mo=>{const[y,m]=mo.split('-');return new Date(y,m-1).toLocaleDateString('en-US',{month:'long'})+'_'+y+'.pdf'};
 async function upload(mo,pdf){
  const j=await sync({action:'upload',name:pdfName(mo),pdf:pdf.output('datauristring').split(',')[1]});
- if(j?.saved){const up=read('mr-up',{});up[mo]=db[mo+'/doc']?.t||Date.now();write('mr-up',up)}
+ if(j?.saved){const up=read('mr-v2-up',{});up[mo]=db[mo+'/doc']?.t||Date.now();write('mr-v2-up',up)}
  return j?.saved;
 }
 async function exportPdf(mo){
@@ -190,7 +190,7 @@ async function exportPdf(mo){
 async function autoSave(){
  await sync();if(!cfg.url)return;
  for(const k in db){const[mo,part]=k.split('/');
-  if(part==='doc'&&mo<thisMonth&&db[k].t>(read('mr-up',{})[mo]||0))try{await upload(mo,await makePdf(mo))}catch{}}
+  if(part==='doc'&&mo<thisMonth&&db[k].t>(read('mr-v2-up',{})[mo]||0))try{await upload(mo,await makePdf(mo))}catch{}}
 }
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{tab:t,day:n,act}=b.dataset;
@@ -227,13 +227,13 @@ async function unseal(x,k){
  k=k||(x.salt===b64(salt)?aes:await derive(auth,unb64(x.salt)));
  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(x.iv)},k,unb64(x.data))));
 }
-function save(){saving=saving.then(async()=>write('mr-enc',await seal(db))).catch(()=>{$('#status').textContent='সেভ হয়নি।'})}
+function save(){saving=saving.then(async()=>write('mr-v2-enc',await seal(db))).catch(()=>{$('#status').textContent='সেভ হয়নি।'})}
 $('#show').addEventListener('change',e=>{$('#pw').type=e.target.checked?'text':'password'});
 $('#login').addEventListener('submit',async e=>{
  e.preventDefault();
  const err=$('#err');
  const text=$('#uid').value.trim()+':'+$('#pw').value;
- const box=read('mr-enc',null);
+ const box=read('mr-v2-enc',null);
 
  if(!box && $('#pw').value.length<10){
   err.textContent='পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের দিন।';
@@ -249,7 +249,7 @@ $('#login').addEventListener('submit',async e=>{
   try{
    response=await fetch(APPS_SCRIPT_URL,{
     method:'POST',
-    body:JSON.stringify({key:text,data:{}})
+    body:JSON.stringify({key:text,action:'auth'})
    });
    j=await response.json();
   }catch(networkError){
@@ -257,7 +257,7 @@ $('#login').addEventListener('submit',async e=>{
    return;
   }
 
-  if(!response.ok || j.error || j.success!==true || !j.data || typeof j.data!=='object'){
+  if(!response.ok || j.error || j.success!==true || j.authenticated!==true){
    err.textContent=j.error==='key'?'ইউজার আইডি বা পাসওয়ার্ড Apps Script-এর SECRET-এর সঙ্গে মিলছে না।':
     j.error==='locked'?'অনেকবার ভুল চেষ্টা হয়েছে। ১৫ মিনিট অপেক্ষা করে আবার চেষ্টা করুন।':
     'সার্ভার লগইন যাচাই করতে পারেনি। Apps Script deployment পরীক্ষা করুন।';
@@ -268,7 +268,7 @@ $('#login').addEventListener('submit',async e=>{
   try{
    salt=box?unb64(box.salt):crypto.getRandomValues(new Uint8Array(16));
    aes=await derive(text,salt);
-   db=box?await unseal(box,aes):read('mr-data',{});
+   db=box?await unseal(box,aes):{};
   }catch(decryptError){
    err.textContent='সার্ভার লগইন সফল, কিন্তু এই ডিভাইসের পুরোনো এনক্রিপ্ট করা ব্যাকআপ এই পাসওয়ার্ড দিয়ে খোলা যাচ্ছে না। পুরোনো পাসওয়ার্ড বা ব্যাকআপ প্রয়োজন।';
    return;
@@ -279,10 +279,8 @@ $('#login').addEventListener('submit',async e=>{
 
   if(!box){
    await saving;
-   write('mr-enc',await seal(db));
-   if(read('mr-enc',null)){
-    try{localStorage.removeItem('mr-data')}catch{}
-   }
+   write('mr-v2-enc',await seal(db));
+   // Legacy mr-enc and mr-data keys are intentionally preserved.
   }
 
   try{sessionStorage.removeItem('mr-auth')}catch{}
