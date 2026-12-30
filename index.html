@@ -55,7 +55,7 @@ body.locked #login{display:block}#login section{display:grid;gap:12px}
 <script src="pdf.js"></script>
 <script>
 const $=s=>document.querySelector(s);
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwhcyKQINr212uzoVf86sZdKbcMcOo7aHYDdTacLei_jBCZoHQZ6LC3qTgm9Htfka-B/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxF-RCdjF1fKcWgESD5fR8Po7IksstSVP70rURk9wKXvYYn76Hb81oPxIcQTGCJ2C4/exec';
 const bn=v=>String(v??'').replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 const num=v=>parseFloat(String(v??'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)))||0;
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -146,11 +146,17 @@ function merge(other){const months=new Set();let changed=false;
  months.forEach(stamp);if(changed)save();return months.size>0}
 async function sync(extra={}){
  if(!cfg.url)return;const s=$('#status');s.textContent=extra.action?'PDF তৈরি হচ্ছে…':'সিঙ্ক হচ্ছে…';
- try{const j=await(await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:auth,data:db,...extra})})).json();
+ try{
+  const response=await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:auth,data:db,...extra})});
+  const j=await response.json();
   if(j.error)throw new Error(j.error);
+  if(!j.data || typeof j.data!=='object')throw new Error('invalid_response');
   if(merge(j.data)){clearTimeout(timer);timer=setTimeout(sync,3000);if(!document.activeElement.matches('input,textarea'))render()}
   s.textContent='Google Sheet-এ সেভ হয়েছে';return j;
- }catch(e){s.textContent='সিঙ্ক হয়নি। ইন্টারনেট, URL, লগইন তথ্য ও Apps Script ডিপ্লয়মেন্ট দেখুন। তথ্য এই ডিভাইসে আছে।'}
+ }catch(e){
+  s.textContent=e.message==='key'?'লগইন তথ্য Apps Script-এর SECRET-এর সঙ্গে মিলছে না।':'সিঙ্ক হয়নি। ইন্টারনেট, URL ও Apps Script ডিপ্লয়মেন্ট দেখুন। তথ্য এই ডিভাইসে আছে।';
+  return null;
+ }
 }
 const pdfName=mo=>{const[y,m]=mo.split('-');return new Date(y,m-1).toLocaleDateString('en-US',{month:'long'})+'_'+y+'.pdf'};
 async function upload(mo,pdf){
@@ -220,10 +226,20 @@ $('#login').addEventListener('submit',async e=>{
   aes=await derive(text,salt);
   db=box?await unseal(box,aes):read('mr-data',{});
   cfg={url:APPS_SCRIPT_URL};
-  if(!box&&cfg.url){
-   // প্রথমবার: টাইপ ভুলে যেন ডেটা আটকে না যায়, তাই সার্ভারে পাসওয়ার্ড যাচাই
-   let j;try{j=await(await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:text,data:{}})})).json()}catch{err.textContent='সার্ভারে যাচাই করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।';return}
-   if(j.error){err.textContent=j.error==='key'?'ইউজার আইডি বা পাসওয়ার্ড ভুল।':'সার্ভারে যাচাই করা যায়নি। কিছুক্ষণ পর চেষ্টা করুন।';return}
+  if(cfg.url){
+   // প্রতিবার সার্ভারে credentials যাচাই করা হবে
+   let j;
+   try{
+    const response=await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:text,data:{}})});
+    j=await response.json();
+   }catch(networkError){
+    err.textContent='সার্ভারে যাচাই করা যায়নি। ইন্টারনেট ও Apps Script URL পরীক্ষা করে আবার চেষ্টা করুন.';
+    return;
+   }
+   if(j.error){
+    err.textContent=j.error==='key'?'ইউজার আইডি বা পাসওয়ার্ড ভুল।':j.error==='locked'?'অনেকবার ভুল চেষ্টা হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন।':'সার্ভারে যাচাই করা যায়নি। কিছুক্ষণ পর চেষ্টা করুন।';
+    return;
+   }
   }
   auth=text;
   if(!box){
@@ -233,7 +249,7 @@ $('#login').addEventListener('submit',async e=>{
   try{sessionStorage.removeItem('mr-auth')}catch{}
   err.textContent='';$('#pw').value='';
   document.body.classList.remove('locked');render();autoSave();
- }catch{err.textContent='ইউজার আইডি বা পাসওয়ার্ড ভুল।'}
+ }catch{err.textContent='লগইন তথ্য সঠিক নয় অথবা ডিভাইসের এনক্রিপ্ট করা ব্যাকআপ খোলা যাচ্ছে না।'}
 });
 try{sessionStorage.removeItem('mr-auth')}catch{}
 </script>
