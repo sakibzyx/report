@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>মাসিক পরিকল্পনা ও রিপোর্ট</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Noto+Serif+Bengali:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#142b27;--mute:#5d716c;--line:#d5e0dc;--green:#0d5c4d;--on:#fff;--gold:#a87318;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c1a;--card:#172825;--ink:#e6f0ed;--mute:#97ada7;--line:#2b423d;--green:#5cc2a7;--on:#082019;--gold:#e0ad55;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Hind Siliguri',sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+header,main{max-width:760px;margin:auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:calc(16px + env(safe-area-inset-top))}
+h1,h2{font-family:'Noto Serif Bengali',serif;margin:0}h1{font-size:1.35rem;color:var(--green)}h2{font-size:1.05rem;margin-bottom:10px}
+input,textarea,select,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:9px 11px;min-width:0}
+input,textarea{width:100%}header input{width:auto}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+button{cursor:pointer}.main{background:var(--green);color:var(--on);border:0;font-weight:600}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+label{font-size:.88rem;color:var(--mute);display:flex;flex-direction:column;justify-content:flex-end;gap:3px}
+label input,label textarea{color:var(--ink);background:var(--bg)}
+small{color:var(--gold)}.wide{grid-column:1/-1}
+.check{flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;color:var(--ink)}.check input{width:24px;height:24px;accent-color:var(--green)}
+#strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:12px}
+#strip button{padding:6px 0;border-radius:50px}
+#strip .done{background:var(--green);color:var(--on);border-color:var(--green)}
+#strip .sel{outline:3px solid var(--gold)}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:160px;border:0}nav .on{background:var(--green);color:var(--on)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:.8rem;white-space:nowrap}td,th{border:1px solid var(--line);padding:4px 8px;text-align:center}
+#status{font-size:.8rem;color:var(--mute);text-align:center}
+#print{display:none}
+@media print{header,main,nav{display:none}#print{display:block}#print table{width:100%;white-space:normal;font-size:8px}body{background:#fff;color:#000;padding:0;font-size:11px}section{break-inside:avoid;padding:8px}.grid{grid-template-columns:repeat(4,1fr);gap:4px}input,textarea{border:0;padding:0}}
+body.locked>:not(#login){display:none}
+#login{display:none;max-width:340px;margin:auto;padding:14vh 16px}
+body.locked #login{display:block}#login section{display:grid;gap:12px}
+</style>
+</head>
+<body class="locked">
+<form id="login"><section><h1>মাসিক রিপোর্টে প্রবেশ</h1>
+<label>ইউজার আইডি<input id="uid" autocomplete="username" inputmode="numeric" required></label>
+<label>পাসওয়ার্ড<input id="pw" type="password" autocomplete="current-password" required></label>
+<label class="check"><input type="checkbox" id="show">পাসওয়ার্ড দেখুন</label>
+<button class="main">প্রবেশ করুন</button><small id="err" role="alert"></small></section></form>
+<header><h1 id="title"></h1><input type="month" id="month" aria-label="মাস"></header>
+<main><div id="view"></div><div id="status" role="status"></div></main>
+<div id="print"></div>
+<nav></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha512-BNaRQnYJYiPSqHHDb58B0yaPfCu+Wgds8Gp/gU33kqBtgNS4tSPHuGibyoeqMV/TJlSKda6FXzoEyYGjTe+vXA==" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js" integrity="sha512-plOdviVmws4Y3JAvbnpfKb2hVxKM1lCwsi3vmElYRj+tiDLffZ4FVUj5a8vyKJ9pIgl8JCAHEJ4D1iUKBecswg==" crossorigin="anonymous"></script>
+<script src="pdf.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const bn=v=>String(v??'').replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const num=v=>parseFloat(String(v??'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)))||0;
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{$('#status').textContent='সেভ হয়নি: ব্রাউজারের স্টোরেজ বন্ধ বা ভর্তি।'}};
+let db={},cfg={},tab='day',day=new Date().getDate(),timer;
+const now=new Date(),thisMonth=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');$('#month').value=thisMonth;
+
+const key=p=>$('#month').value+'/'+p;
+const get=p=>db[key(p)]?.v||{};
+function put(p,f,v){db[key(p)]={t:Date.now(),v:{...get(p),[f]:v}};stamp($('#month').value);clearTimeout(timer);timer=setTimeout(sync,3000)}
+const size=(mo=$('#month').value)=>{const[y,m]=mo.split('-');return new Date(y,m,0).getDate()};
+const days=(mo=$('#month').value)=>Array.from({length:size(mo)},(_,i)=>db[mo+'/d'+(i+1)]?.v||{});
+const TICKS=[['sc','আত্মসমালোচনা'],['npc','পত্রিকা পড়া'],['exc','শরীরচর্চা']];
+const cols=()=>DAILY.flatMap(x=>x[1]).concat(TICKS);
+const cell=v=>v===true?'✓':bn(v||'');
+
+const stamp=mo=>{db[mo+'/doc']={t:Date.now(),v:{}};save()};
+
+// daily fields
+const DAILY=[
+['কুরআন অধ্যয়ন','qs:সূরা,qa:আয়াত'],['হাদিস ও সাহিত্য','hd:হাদিস সংখ্যা,si:ইসলামী সাহিত্য (পৃষ্ঠা),so:অন্যান্য সাহিত্য (পৃষ্ঠা)'],
+['পড়াশোনা','pt:পাঠ্যপুস্তক (ঘণ্টা),ct:ক্লাস সংখ্যা,ca:ক্লাসে উপস্থিতি'],['নামাজ (ওয়াক্ত)','nj:জামায়াত,nk:কাজা'],
+['যোগাযোগ','c1:সদস্য,c2:সাথী,c3:কর্মী,c4:সমর্থক,c5:বন্ধু,c6:মেধাবী ছাত্র,c7:শুভাকাঙ্ক্ষী,c8:মুহাররমা'],
+['বিতরণ','b1:সাহিত্য,b2:ম্যাগাজিন,b3:স্টিকার/কার্ড,b4:উপহার'],
+['সাংগঠনিক ও অন্যান্য (ঘণ্টা)','dw:দাওয়াতি কাজ,ot:অন্যান্য সাংগঠনিক,np:পত্রিকা পাঠ,ex:শরীরচর্চা']
+].map(([t,s])=>[t,s.split(',').map(x=>x.split(':'))]);
+
+// monthly aggregates
+const r=n=>Math.round(n*10)/10;
+const sum=(...k)=>d=>r(d.reduce((a,x)=>a+k.reduce((b,f)=>b+num(x[f]),0),0));
+const cnt=(...k)=>d=>d.filter(x=>k.some(f=>num(x[f])>0||x[f]===true)).length;
+const avg=(...k)=>d=>{const n=cnt(...k)(d);return n?r(sum(...k)(d)/n):0};
+
+// monthly form: [key,label,auto]
+const M=[
+['কুরআন অধ্যয়ন',[['qd','মোট দিন',cnt('qa')],['qv','গড় আয়াত',avg('qa')],['qn','সূরার নাম',d=>[...new Set(d.map(x=>x.qs).filter(Boolean))].join(', ')],['qr','দারস প্রস্তুত'],['qm','মুখস্থ: আয়াত'],['qt','অর্থসহ সূরা']]],
+['হাদিস অধ্যয়ন',[['hdays','মোট দিন',cnt('hd')],['ha','গড় হাদিস',avg('hd')],['hb','গ্রন্থ/বিষয়'],['hr','দারস প্রস্তুত'],['hm','মুখস্থ'],['ht','বিষয়']]],
+['সাহিত্য অধ্যয়ন',[['lt','মোট পৃষ্ঠা',sum('si','so')],['li','ইসলামী',sum('si')],['lo','অন্যান্য',sum('so')],['lb','বইয়ের নাম'],['ln','বই নোট'],['ld','আলোচনা নোট']]],
+['পাঠ্যপুস্তক ও ক্লাস',[['pd','মোট দিন',cnt('pt')],['pa','গড় ঘণ্টা',avg('pt')],['cl','মোট ক্লাস',sum('ct')],['cp','উপস্থিতি',sum('ca')]]],
+['নামাজ',[['nt','জামায়াত (ওয়াক্ত)',sum('nj')],['na','গড় জামায়াত',avg('nj')],['nq','কাজা (ওয়াক্ত)',sum('nk')]]],
+['যোগাযোগ',[...DAILY[4][1].map(([k,l])=>[k,l,sum(k)]),['sc','স্কুল ছাত্র'],['te','শিক্ষক'],['vip','ভিআইপি']]],
+['সাংগঠনিক দায়িত্ব পালন',[['od','মোট দিন',cnt('dw','ot')],['oa','গড় ঘণ্টা',avg('dw','ot')],['dd','দাওয়াতি: দিন',cnt('dw')],['da','দাওয়াতি: গড় ঘণ্টা',avg('dw')],['xd','অন্যান্য: দিন',cnt('ot')],['xa','অন্যান্য: গড় ঘণ্টা',avg('ot')]]],
+['বিতরণ',[['v1','ইসলামী সাহিত্য',sum('b1')],['v2','ছাত্রসংবাদ'],['v3','ক্লাস রুটিন'],['v4','কিশোর পত্রিকা'],['v5','ইংরেজি পত্রিকা'],['v6','স্টিকার/কার্ড',sum('b3')],['v7','Y.W'],['v8','পরিচিতি'],['v9','উপহার/মেসেজ/ই-মেইল',sum('b4')]]],
+['বৃদ্ধি (সংখ্যা ও নাম)',['সদস্য','সদস্য প্রার্থী','সাথী','সাথী প্রার্থী','কর্মী','সমর্থক','বন্ধু','শুভাকাঙ্ক্ষী'].flatMap((l,i)=>[['g'+i,l+': সংখ্যা'],['gn'+i,l+': নাম']])],
+['বায়তুলমাল',[['m1','পরিশোধের তারিখ'],['m2','ব্যক্তিগত বৃদ্ধি (টাকা)'],['m3','মোট বৃদ্ধি (টাকা)'],['m4','ছাত্রকল্যাণ (টাকা)'],['m5','টেবিল ব্যাংক (টাকা)'],['m6','কলসি/হাঁড়ি (টি)']]],
+['বিবিধ',[['sa','আত্মসমালোচনা (দিন)',cnt('sc')],['ed','শরীরচর্চা: দিন',cnt('ex','exc')],['ea','শরীরচর্চা: গড় ঘণ্টা',avg('ex')],['nd','পত্রিকা: দিন',cnt('np','npc')],['ne','পত্রিকা: গড় ঘণ্টা',avg('np')],['r1','আত্মীয়স্বজন (পুরুষ) যোগাযোগ (জন)'],['r2','গ্রুপ দাওয়াতি কাজ (বার)'],['r3','দাওয়াতি মেসেজ প্রেরণ'],['r4','দাওয়াতি ই-মেইল প্রেরণ'],['r5','অমুসলিম বন্ধু যোগাযোগ (জন)'],['r6','বন্ধু সংগঠনের সাথে যোগাযোগ (জন)'],['r7','কম্পিউটার শিক্ষা (দিন)'],['r8','ভাষা শিক্ষা (দিন)'],['r9','অন্যান্য'],['s1','দায়িত্বশীলকে রিপোর্ট দেখানো (বার)'],['s2','দেখানোর তারিখ']]],
+['দায়িত্বশীলের পরামর্শ ও স্বাক্ষর',[['adv','পরামর্শ'],['sig','স্বাক্ষর (নাম) ও তারিখ']]]
+];
+
+const box=(p,k,l,val,extra='',cls='')=>`<label class="${cls}">${l}${k==='adv'?`<textarea rows="3" data-p="${p}" data-k="${k}">${esc(val)}</textarea>`:`<input data-p="${p}" data-k="${k}" value="${esc(val)}" ${extra}>`}</label>`;
+const card=(t,h)=>`<section><h2>${t}</h2><div class="grid">${h}</div></section>`;
+const isDone=v=>Object.values(v).some(x=>x!==''&&x!==false);
+
+function render(){
+ $('#title').textContent={day:'আজকের রিপোর্ট',plan:'মাসিক পরিকল্পনা',report:'একনজরে মাসিক রিপোর্ট',set:'সেটিংস'}[tab];
+ $('nav').innerHTML=[['day','দৈনিক'],['plan','পরিকল্পনা'],['report','রিপোর্ট'],['set','সেটিংস']].map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}</button>`).join('');
+ let h='';
+ if(tab==='day'){
+  day=Math.min(day,size());const v=get('d'+day);
+  h=`<div id="strip">${days().map((d,i)=>`<button data-day="${i+1}" class="${isDone(d)?'done':''} ${i+1===day?'sel':''}">${bn(i+1)}</button>`).join('')}</div>`
+  +DAILY.map(([t,f])=>card(t,f.map(([k,l])=>box('d'+day,k,l,v[k],k==='qs'?'':'inputmode="decimal"')).join(''))).join('')
+  +card('আজ করেছি',TICKS.map(([k,l])=>`<label class="check"><input type="checkbox" data-p="d${day}" data-k="${k}" ${v[k]?'checked':''}>${l}</label>`).join(''));
+ }else if(tab==='plan'){
+  const v=get('plan');
+  h=M.slice(0,-1).map(([t,f])=>t==='নামাজ'?card(t,'<div class="wide">প্রতি ওয়াক্ত নামাজ জামায়াতে আদায় করা হবে ইনশাআল্লাহ।<br>কিছু নফল নামাজ/ইবাদত আদায় করা হবে ইনশাআল্লাহ।</div>'):card(t,f.map(([k,l])=>box('plan',k,l,v[k])).join(''))).join('')
+  +card(M.at(-1)[0],M.at(-1)[1].map(([k,l])=>box('plan',k,l,v[k],'','wide')).join(''));
+ }else if(tab==='report'){
+  const v=get('report'),p=get('plan'),d=days();
+  h=`<p class="noprint"><button class="main" data-act="pdf">পুরো মাসের PDF এক্সপোর্ট</button><br><small>দৈনিক রিপোর্ট থেকে হিসাব নিজে থেকেই হয়। কোনো ঘরে লিখলে আপনার লেখাটিই থাকবে।</small></p>`
+  +M.map(([t,f])=>card(t,f.map(([k,l,a])=>{const auto=a?a(d):'';return box('report',k,l+(p[k]?` <small>পরিকল্পনা: ${esc(p[k])}</small>`:''),v[k],`placeholder="${esc(bn(auto))}"`)}).join(''))).join('');
+  const c=cols();
+  h+=`<section class="noprint"><h2>দিনভিত্তিক ছক</h2><div class="scroll"><table><tr><th>তারিখ</th>${c.map(x=>`<th>${x[1]}</th>`).join('')}</tr>${d.map((x,i)=>`<tr><th>${bn(i+1)}</th>${c.map(([k])=>`<td>${esc(cell(x[k]))}</td>`).join('')}</tr>`).join('')}</table></div></section>`;
+ }else{
+  h=card('Google Sheet-এ ব্যাকআপ (ঐচ্ছিক)',`<label class="wide">Apps Script Web app URL<input id="url" value="${esc(cfg.url)}"></label><button class="main wide" data-act="save">সেভ করে সিঙ্ক করুন</button>`)
+  +card('ফাইল ব্যাকআপ',`<button data-act="export">ব্যাকআপ ডাউনলোড</button><label>ব্যাকআপ ফিরিয়ে আনুন<input type="file" id="file" accept=".json"></label>`);
+   const months=[...new Set(Object.keys(db).map(k=>k.split('/')[0]))].sort().reverse();
+  h+=card('আগের মাসের রিপোর্ট',months.length?`<label class="wide">মাস বেছে নিন<select id="old">${months.map(mo=>{const[y,m]=mo.split('-');return`<option value="${mo}">${new Date(y,m-1).toLocaleDateString('bn-BD',{month:'long'})} ${bn(y)}</option>`}).join('')}</select></label><button class="main wide" data-act="oldpdf">PDF ডাউনলোড করুন</button>`:'<div class="wide">এখনো কোনো মাসের তথ্য নেই।</div>');
+  h+=card('অ্যাকাউন্ট','<button data-act="logout">লগআউট করুন</button>');
+ }
+ $('#view').innerHTML=h;
+}
+
+const KEY=/^\d{4}-(0[1-9]|1[0-2])\/(d([1-9]|[12]\d|3[01])|plan|report|doc)$/;
+const valid=(k,e)=>KEY.test(k)&&Number.isFinite(e?.t)&&e.v!==null&&typeof e.v==='object';
+function merge(other){const months=new Set();let changed=false;
+ for(const k in other)if(valid(k,other[k])&&(!db[k]||other[k].t>db[k].t)){db[k]=other[k];changed=true;if(!k.endsWith('/doc'))months.add(k.split('/')[0])}
+ months.forEach(stamp);if(changed)save();return months.size>0}
+async function sync(extra={}){
+ if(!cfg.url)return;const s=$('#status');s.textContent=extra.action?'PDF তৈরি হচ্ছে…':'সিঙ্ক হচ্ছে…';
+ try{const j=await(await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:auth,data:db,...extra})})).json();
+  if(j.error)throw new Error(j.error);
+  if(merge(j.data)){clearTimeout(timer);timer=setTimeout(sync,3000);if(!document.activeElement.matches('input,textarea'))render()}
+  s.textContent='Google Sheet-এ সেভ হয়েছে';return j;
+ }catch(e){s.textContent='সিঙ্ক হয়নি। ইন্টারনেট, URL, লগইন তথ্য ও Apps Script ডিপ্লয়মেন্ট দেখুন। তথ্য এই ডিভাইসে আছে।'}
+}
+const pdfName=mo=>{const[y,m]=mo.split('-');return new Date(y,m-1).toLocaleDateString('en-US',{month:'long'})+'_'+y+'.pdf'};
+async function upload(mo,pdf){
+ const j=await sync({action:'upload',name:pdfName(mo),pdf:pdf.output('datauristring').split(',')[1]});
+ if(j?.saved){const up=read('mr-up',{});up[mo]=db[mo+'/doc']?.t||Date.now();write('mr-up',up)}
+ return j?.saved;
+}
+async function exportPdf(mo){
+ const s=$('#status');s.textContent='PDF তৈরি হচ্ছে…';
+ try{
+  await sync();const pdf=await makePdf(mo);pdf.save(pdfName(mo));
+  if(!cfg.url)s.textContent='PDF ডাউনলোড হয়েছে।';
+  else s.textContent=await upload(mo,pdf)?'ডাউনলোড ও Drive-এ সেভ হয়েছে।':'ডাউনলোড হয়েছে, Drive-এ সেভ হয়নি। Apps Script আপডেট করে New version ডিপ্লয় করুন।';
+ }catch(e){s.textContent='PDF তৈরি হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।'}
+}
+// আগের মাসগুলোর বদলানো রিপোর্ট অ্যাপ খুললে নিজে থেকে Drive-এ যাবে
+async function autoSave(){
+ await sync();if(!cfg.url)return;
+ for(const k in db){const[mo,part]=k.split('/');
+  if(part==='doc'&&mo<thisMonth&&db[k].t>(read('mr-up',{})[mo]||0))try{await upload(mo,await makePdf(mo))}catch{}}
+}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{tab:t,day:n,act}=b.dataset;
+ if(t){tab=t;render();scrollTo(0,0)}
+ if(n){day=+n;render()}
+ if(act==='pdf')exportPdf($('#month').value);
+ if(act==='oldpdf')exportPdf($('#old').value);
+ if(act==='logout')saving.then(()=>location.reload());
+ if(act==='save'){const url=$('#url').value.trim();
+  if(url&&!okUrl(url)){$('#status').textContent='URL টি https://script.google.com/…/exec হতে হবে।';return}
+  cfg={url};write('mr-cfg',cfg);sync()}
+ if(act==='export'){const a=document.createElement('a');seal(db).then(x=>{a.href=URL.createObjectURL(new Blob([JSON.stringify(x)]));a.download='report-backup.json';a.click()})}
+});
+document.addEventListener('input',e=>{const{p,k}=e.target.dataset;if(!p)return;
+ put(p,k,e.target.type==='checkbox'?e.target.checked:e.target.value);
+ if(tab==='day')$('#strip .sel').classList.toggle('done',isDone(get(p)));
+});
+document.addEventListener('change',async e=>{
+ if(e.target.id==='month'){if(!e.target.value)e.target.value=thisMonth;render()}
+ if(e.target.id==='file'){try{let x=JSON.parse(await e.target.files[0].text());if(x.iv)x=await unseal(x);merge(x);$('#status').textContent='ব্যাকআপ ফিরিয়ে আনা হয়েছে';sync()}catch{$('#status').textContent='ফাইলটি পড়া যায়নি। সঠিক ব্যাকআপ ফাইল দিন।'}}
+});
+// লগইন: কোনো পাসওয়ার্ড বা হ্যাশ কোডে নেই। ডিভাইসের তথ্য পাসওয়ার্ড দিয়ে এনক্রিপ্ট থাকে।
+let auth='',aes,salt,saving=Promise.resolve();
+const okUrl=u=>/^https:\/\/script\.google\.com\/[\w\-./]+\/exec$/.test(u);
+const b64=a=>{let s='';new Uint8Array(a).forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function derive(text,s){
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(text),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:s,iterations:600000},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function seal(obj){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},aes,new TextEncoder().encode(JSON.stringify(obj)));
+ return{salt:b64(salt),iv:b64(iv),data:b64(c)};
+}
+async function unseal(x,k){
+ k=k||(x.salt===b64(salt)?aes:await derive(auth,unb64(x.salt)));
+ return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(x.iv)},k,unb64(x.data))));
+}
+function save(){saving=saving.then(async()=>write('mr-enc',await seal(db))).catch(()=>{$('#status').textContent='সেভ হয়নি।'})}
+$('#show').addEventListener('change',e=>{$('#pw').type=e.target.checked?'text':'password'});
+$('#login').addEventListener('submit',async e=>{
+ e.preventDefault();const err=$('#err'),text=$('#uid').value.trim()+':'+$('#pw').value,box=read('mr-enc',null);
+ if(!box){
+  if($('#pw').value.length<10){err.textContent='পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের দিন।';return}
+ }
+ err.textContent='যাচাই হচ্ছে…';
+ try{
+  salt=box?unb64(box.salt):crypto.getRandomValues(new Uint8Array(16));
+  aes=await derive(text,salt);
+  db=box?await unseal(box,aes):read('mr-data',{});
+  cfg=read('mr-cfg',{});if(cfg.url&&!okUrl(cfg.url))cfg={};
+  if(!box&&cfg.url){
+   // প্রথমবার: টাইপ ভুলে যেন ডেটা আটকে না যায়, তাই সার্ভারে পাসওয়ার্ড যাচাই
+   let j;try{j=await(await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:text,data:{}})})).json()}catch{err.textContent='সার্ভারে যাচাই করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।';return}
+   if(j.error){err.textContent=j.error==='key'?'ইউজার আইডি বা পাসওয়ার্ড ভুল।':'সার্ভারে যাচাই করা যায়নি। কিছুক্ষণ পর চেষ্টা করুন।';return}
+  }
+  auth=text;
+  if(!box){
+   write('mr-enc',await seal(db));
+   if(read('mr-enc',null))try{localStorage.removeItem('mr-data')}catch{}
+  }
+  try{sessionStorage.removeItem('mr-auth')}catch{}
+  err.textContent='';$('#pw').value='';
+  document.body.classList.remove('locked');render();autoSave();
+ }catch{err.textContent='ইউজার আইডি বা পাসওয়ার্ড ভুল।'}
+});
+try{sessionStorage.removeItem('mr-auth')}catch{}
+</script>
+</body>
+</html>
