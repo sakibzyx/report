@@ -31,7 +31,7 @@ small{color:var(--gold)}.wide{grid-column:1/-1}
 #strip .sel{outline:3px solid var(--gold)}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 nav button{flex:1;max-width:160px;border:0}nav .on{background:var(--green);color:var(--on)}
-.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:.8rem;white-space:nowrap}td,th{border:1px solid var(--line);padding:4px 8px;text-align:center}
+.scroll{overflow-x:auto}.daily-report table{min-width:980px;width:100%}.daily-report td,.daily-report th{text-align:center}table{border-collapse:collapse;font-size:.8rem;white-space:nowrap}td,th{border:1px solid var(--line);padding:4px 8px;text-align:center}
 #status{font-size:.8rem;color:var(--mute);text-align:center}
 #print{display:none}
 @media print{header,main,nav{display:none}#print{display:block}#print table{width:100%;white-space:normal;font-size:8px}body{background:#fff;color:#000;padding:0;font-size:11px}section{break-inside:avoid;padding:8px}.grid{grid-template-columns:repeat(4,1fr);gap:4px}input,textarea{border:0;padding:0}}
@@ -55,7 +55,7 @@ body.locked #login{display:block}#login section{display:grid;gap:12px}
 <script src="pdf.js"></script>
 <script>
 const $=s=>document.querySelector(s);
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxUVdTgh9xOTrfSs2LcHivjtP7_OBEuyLrsE6gYVRMCr_r3_zsE5mjTxkLoRCmo0DY5/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzIYIGmB8BWDb1XY7Cez69UXBlTuBRvD3sG8hzmLrI1PNlYLQGeu0sptNbiqhHX_9AV/exec';
 const bn=v=>String(v??'').replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 const num=v=>parseFloat(String(v??'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)))||0;
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -69,7 +69,7 @@ const get=p=>db[key(p)]?.v||{};
 function put(p,f,v){db[key(p)]={t:Date.now(),v:{...get(p),[f]:v}};stamp($('#month').value);clearTimeout(timer);timer=setTimeout(sync,3000)}
 const size=(mo=$('#month').value)=>{const[y,m]=mo.split('-');return new Date(y,m,0).getDate()};
 const days=(mo=$('#month').value)=>Array.from({length:size(mo)},(_,i)=>db[mo+'/d'+(i+1)]?.v||{});
-const TICKS=[['sc','আত্মসমালোচনা'],['npc','পত্রিকা পড়া'],['exc','শরীরচর্চা']];
+const TICKS=[['sc','আত্মসমালোচনা'],['npc','পত্রিকা পড়া'],['exc','শরীরচর্চা'],['att','ক্লাসে উপস্থিতি']];
 const cols=()=>DAILY.flatMap(x=>x[1]).concat(TICKS);
 const cell=v=>v===true?'✓':bn(v||'');
 
@@ -77,8 +77,8 @@ const stamp=mo=>{db[mo+'/doc']={t:Date.now(),v:{}};save()};
 
 // daily fields
 const DAILY=[
-['কুরআন অধ্যয়ন','qs:সূরা,qa:আয়াত'],['হাদিস ও সাহিত্য','hd:হাদিস সংখ্যা,si:ইসলামী সাহিত্য (পৃষ্ঠা),so:অন্যান্য সাহিত্য (পৃষ্ঠা)'],
-['পড়াশোনা','pt:পাঠ্যপুস্তক (ঘণ্টা),ct:ক্লাস সংখ্যা,ca:ক্লাসে উপস্থিতি'],['নামাজ (ওয়াক্ত)','nj:জামায়াত,nk:কাজা'],
+['কুরআন অধ্যয়ন','qa:আয়াত'],['হাদিস অধ্যয়ন','hd:হাদিস সংখ্যা'],
+['পড়াশোনা','pt:পাঠ্যপুস্তক (ঘণ্টা)'],['নামাজ (ওয়াক্ত)','nj:জামায়াত,nk:কাজা'],
 ['যোগাযোগ','c1:সদস্য,c2:সাথী,c3:কর্মী,c4:সমর্থক,c5:বন্ধু,c6:মেধাবী ছাত্র,c7:শুভাকাঙ্ক্ষী,c8:মুহাররমা'],
 ['বিতরণ','b1:সাহিত্য,b2:ম্যাগাজিন,b3:স্টিকার/কার্ড,b4:উপহার'],
 ['সাংগঠনিক ও অন্যান্য (ঘণ্টা)','dw:দাওয়াতি কাজ,ot:অন্যান্য সাংগঠনিক,np:পত্রিকা পাঠ,ex:শরীরচর্চা']
@@ -92,10 +92,10 @@ const avg=(...k)=>d=>{const n=cnt(...k)(d);return n?r(sum(...k)(d)/n):0};
 
 // monthly form: [key,label,auto]
 const M=[
-['কুরআন অধ্যয়ন',[['qd','মোট দিন',cnt('qa')],['qv','গড় আয়াত',avg('qa')],['qn','সূরার নাম',d=>[...new Set(d.map(x=>x.qs).filter(Boolean))].join(', ')],['qr','দারস প্রস্তুত'],['qm','মুখস্থ: আয়াত'],['qt','অর্থসহ সূরা']]],
+['কুরআন অধ্যয়ন',[['qd','মোট দিন',cnt('qa')],['qv','গড় আয়াত',avg('qa')],['qr','দারস প্রস্তুত'],['qm','মুখস্থ: আয়াত']]],
 ['হাদিস অধ্যয়ন',[['hdays','মোট দিন',cnt('hd')],['ha','গড় হাদিস',avg('hd')],['hb','গ্রন্থ/বিষয়'],['hr','দারস প্রস্তুত'],['hm','মুখস্থ'],['ht','বিষয়']]],
-['সাহিত্য অধ্যয়ন',[['lt','মোট পৃষ্ঠা',sum('si','so')],['li','ইসলামী',sum('si')],['lo','অন্যান্য',sum('so')],['lb','বইয়ের নাম'],['ln','বই নোট'],['ld','আলোচনা নোট']]],
-['পাঠ্যপুস্তক ও ক্লাস',[['pd','মোট দিন',cnt('pt')],['pa','গড় ঘণ্টা',avg('pt')],['cl','মোট ক্লাস',sum('ct')],['cp','উপস্থিতি',sum('ca')]]],
+['সাহিত্য অধ্যয়ন',[['lb','বইয়ের নাম'],['ln','বই নোট'],['ld','আলোচনা নোট']]],
+['পাঠ্যপুস্তক ও ক্লাস',[['pd','মোট দিন',cnt('pt')],['pa','গড় ঘণ্টা',avg('pt')]]],
 ['নামাজ',[['nt','জামায়াত (ওয়াক্ত)',sum('nj')],['na','গড় জামায়াত',avg('nj')],['nq','কাজা (ওয়াক্ত)',sum('nk')]]],
 ['যোগাযোগ',[...DAILY[4][1].map(([k,l])=>[k,l,sum(k)]),['sc','স্কুল ছাত্র'],['te','শিক্ষক'],['vip','ভিআইপি']]],
 ['সাংগঠনিক দায়িত্ব পালন',[['od','মোট দিন',cnt('dw','ot')],['oa','গড় ঘণ্টা',avg('dw','ot')],['dd','দাওয়াতি: দিন',cnt('dw')],['da','দাওয়াতি: গড় ঘণ্টা',avg('dw')],['xd','অন্যান্য: দিন',cnt('ot')],['xa','অন্যান্য: গড় ঘণ্টা',avg('ot')]]],
@@ -118,17 +118,18 @@ function render(){
   day=Math.min(day,size());const v=get('d'+day);
   h=`<div id="strip">${days().map((d,i)=>`<button data-day="${i+1}" class="${isDone(d)?'done':''} ${i+1===day?'sel':''}">${bn(i+1)}</button>`).join('')}</div>`
   +DAILY.map(([t,f])=>card(t,f.map(([k,l])=>box('d'+day,k,l,v[k],k==='qs'?'':'inputmode="decimal"')).join(''))).join('')
-  +card('আজ করেছি',TICKS.map(([k,l])=>`<label class="check"><input type="checkbox" data-p="d${day}" data-k="${k}" ${v[k]?'checked':''}>${l}</label>`).join(''));
+  +card('আজ করেছি',TICKS.map(([k,l])=>`<label class="check"><input type="checkbox" data-p="d${day}" data-k="${k}" ${v[k]?'checked':''}>${l}</label>`).join(''))
+  +`<p><button class="main wide" data-act="submit-day">দৈনিক রিপোর্ট সাবমিট করুন</button></p>`;
  }else if(tab==='plan'){
   const v=get('plan');
   h=M.slice(0,-1).map(([t,f])=>t==='নামাজ'?card(t,'<div class="wide">প্রতি ওয়াক্ত নামাজ জামায়াতে আদায় করা হবে ইনশাআল্লাহ।<br>কিছু নফল নামাজ/ইবাদত আদায় করা হবে ইনশাআল্লাহ।</div>'):card(t,f.map(([k,l])=>box('plan',k,l,v[k])).join(''))).join('')
-  +card(M.at(-1)[0],M.at(-1)[1].map(([k,l])=>box('plan',k,l,v[k],'','wide')).join(''));
+  +card(M.at(-1)[0],M.at(-1)[1].map(([k,l])=>box('plan',k,l,v[k],'','wide')).join(''))
+  +`<p><button class="main wide" data-act="submit-plan">মাসিক পরিকল্পনা সাবমিট করুন</button></p>`;
  }else if(tab==='report'){
   const v=get('report'),p=get('plan'),d=days();
-  h=`<p class="noprint"><button class="main" data-act="pdf">পুরো মাসের PDF এক্সপোর্ট</button><br><small>দৈনিক রিপোর্ট থেকে হিসাব নিজে থেকেই হয়। কোনো ঘরে লিখলে আপনার লেখাটিই থাকবে।</small></p>`
-  +M.map(([t,f])=>card(t,f.map(([k,l,a])=>{const auto=a?a(d):'';return box('report',k,l+(p[k]?` <small>পরিকল্পনা: ${esc(p[k])}</small>`:''),v[k],`placeholder="${esc(bn(auto))}"`)}).join(''))).join('');
+  h=`<p class="noprint"><button class="main" data-act="pdf">পুরো মাসের PDF এক্সপোর্ট</button></p>`;
   const c=cols();
-  h+=`<section class="noprint"><h2>দিনভিত্তিক ছক</h2><div class="scroll"><table><tr><th>তারিখ</th>${c.map(x=>`<th>${x[1]}</th>`).join('')}</tr>${d.map((x,i)=>`<tr><th>${bn(i+1)}</th>${c.map(([k])=>`<td>${esc(cell(x[k]))}</td>`).join('')}</tr>`).join('')}</table></div></section>`;
+  h+=`<section class="noprint daily-report"><h2>দিনভিত্তিক ছক</h2><div class="scroll"><table><tr><th>তারিখ</th>${c.map(x=>`<th>${x[1]}</th>`).join('')}</tr>${d.map((x,i)=>`<tr><th>${bn(i+1)}</th>${c.map(([k])=>`<td>${esc(cell(x[k]))}</td>`).join('')}</tr>`).join('')}</table></div></section>`;
  }else{
   h=card('Google Sheet-এ ব্যাকআপ',`<p class="wide">Apps Script সংযুক্ত আছে। তথ্য স্বয়ংক্রিয়ভাবে সিঙ্ক হবে।</p><button class="main wide" data-act="sync">এখনই সিঙ্ক করুন</button>`)
   +card('ফাইল ব্যাকআপ',`<button data-act="export">ব্যাকআপ ডাউনলোড</button><label>ব্যাকআপ ফিরিয়ে আনুন<input type="file" id="file" accept=".json"></label>`);
@@ -200,6 +201,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(act==='oldpdf')exportPdf($('#old').value);
  if(act==='logout')saving.then(()=>location.reload());
  if(act==='sync')sync();
+ if(act==='submit-day'||act==='submit-plan'){
+  $('#status').textContent='তথ্য সেভ ও সাবমিট হচ্ছে…';
+  saving.then(()=>sync()).then(j=>{if(j)$('#status').textContent=act==='submit-day'?'দৈনিক রিপোর্ট সফলভাবে সাবমিট হয়েছে।':'মাসিক পরিকল্পনা সফলভাবে সাবমিট হয়েছে।'});
+ }
  if(act==='export'){const a=document.createElement('a');seal(db).then(x=>{a.href=URL.createObjectURL(new Blob([JSON.stringify(x)]));a.download='report-backup.json';a.click()})}
 });
 document.addEventListener('input',e=>{const{p,k}=e.target.dataset;if(!p)return;
