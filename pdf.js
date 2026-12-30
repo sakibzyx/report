@@ -1,3 +1,5 @@
+const pdfDurationKeys=new Set(['pt','dw','ot','np','ex','pa','oa','da','xa','ea','ne']);
+const pdfDuration=(v)=>typeof durationMinutes==='function'?formatDuration(durationMinutes(v)):v;
 const PDFCSS=`.pg{width:794px;min-height:1123px;padding:34px 44px;background:#fff;color:#111;font:13px/1.45 'Hind Siliguri',sans-serif}
 .pg.land{width:1123px;min-height:794px;padding:40px 30px}
 .pg *{box-sizing:border-box;margin:0;padding:0}
@@ -11,14 +13,14 @@ const PDFCSS=`.pg{width:794px;min-height:1123px;padding:34px 44px;background:#ff
 .pg table{width:100%;border-collapse:collapse;table-layout:fixed;white-space:normal}
 .pg td,.pg th{border:1px solid #222;padding:1px 4px 3px;vertical-align:middle;overflow-wrap:anywhere;text-align:center}
 .pg td.f{background:#f1f3fd;border:1px solid #222}
-.pg .land-t th{font-size:12px;vertical-align:top;text-align:left;line-height:1.35}
-.pg .land-t td{height:33px;text-align:center;background:#f1f3fd;font-size:11px}.pg .r,.pg .two,.pg table{ text-align:center }.pg .r .f{display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.pg .land-t th{font-size:12px;vertical-align:top;text-align:center;line-height:1.35}
+.pg .land-t td{height:33px;text-align:center;background:#f1f3fd;font-size:11px}.pg .land-t th{text-align:center}.pg .r,.pg .two,.pg table{ text-align:center }.pg .r .f{display:inline-flex;align-items:center;justify-content:center;text-align:center}
 .pg .land-t td:first-child{background:#fff;font-size:14px}`;
 
 function formPage(mo,isPlan){
  const d=days(mo),p=db[mo+'/plan']?.v||{},rep=db[mo+'/report']?.v||{},[y,m]=mo.split('-');
  const autos=Object.fromEntries(M.flatMap(x=>x[1]).map(([k,,a])=>[k,a]));
- const g=k=>esc(bn(isPlan?p[k]||'':rep[k]||(autos[k]?autos[k](d)||'':'')));
+ const g=k=>{const v=isPlan?p[k]||'':rep[k]||(autos[k]?autos[k](d)||'':'');return esc(bn(pdfDurationKeys.has(k)&&v!==''?pdfDuration(v):v))};
  const f=(label,k,unit='')=>`${label}<span class="f">${g(k)}</span>${unit}`;
  const r=(...a)=>`<div class="r">${a.join(' ')}</div>`;
  const h=t=>`<b>○ ${t}</b>`;
@@ -56,9 +58,12 @@ function dailyPage(mo,from,to,total){
   const v=keys.map(k=>x[k]===true?'✓':x[k]?bn(x[k]):x[tick[k]]?'✓':'');
   return v.some(Boolean)?esc(keys.length>1?v.map(a=>a||'–').join('/'):v[0]).replace(/\n/g,'<br>'):'';
  };
- const sums=Object.fromEntries(C.flat().map(k=>[k,k==='att'?d.some(x=>x.att===true):k==='sc'?cnt(k)(d):sum(k)(d)||(tick[k]?cnt(tick[k])(d):0)||'']));
+ const sums=Object.fromEntries(C.flat().map(k=>[k,
+  pdfDurationKeys.has(k)?formatDuration(d.reduce((a,x)=>a+durationMinutes(x[k]),0)):
+  k==='sc'?cnt(k)(d):sum(k)(d)||(tick[k]?cnt(tick[k])(d):0)||''
+ ]));
  const L=(t,...a)=>t+a.map(x=>'<br>■ '+x).join('');
- const head=['কুরআন<br>'+L('অধ্যয়ন','আয়াত'),'হাদিস<br>'+L('অধ্যয়ন','সংখ্যা'),'পাঠ্যপুস্তক<br>'+L('অধ্যয়ন','ঘণ্টা'),'ক্লাসে<br>উপস্থিতি<br>☑',L('নামাজ','জামায়াত','কাজা'),L('যোগাযোগ','সদস্য','সাথী','কর্মী','সমর্থক'),L('যোগাযোগ','বন্ধু','মেধাবী ছাত্র','শুভাকাঙ্ক্ষী','মুহার্‌রমা'),L('বিতরণ','সাহিত্য','ম্যাগাজিন','স্টিকার/কার্ড','উপহার')];
+ const head=['কুরআন<br>'+L('অধ্যয়ন','আয়াত'),'হাদিস<br>'+L('অধ্যয়ন','সংখ্যা'),'পাঠ্যপুস্তক<br>'+L('অধ্যয়ন','ঘণ্টা'),'ক্লাসে<br>উপস্থিতি<br>(সংখ্যা)',L('নামাজ','জামায়াত','কাজা'),L('যোগাযোগ','সদস্য','সাথী','কর্মী','সমর্থক'),L('যোগাযোগ','বন্ধু','মেধাবী ছাত্র','শুভাকাঙ্ক্ষী','মুহার্‌রমা'),L('বিতরণ','সাহিত্য','ম্যাগাজিন','স্টিকার/কার্ড','উপহার')];
  let rows='';
  for(let i=from;i<=to;i++)rows+=`<tr><td>${bn(i)}</td>${C.map(k=>`<td>${cell(d[i-1]||{},k)}</td>`).join('')}</tr>`;
  if(total)rows+=`<tr><td>মোট</td>${C.map(k=>`<td>${cell(sums,k)}</td>`).join('')}</tr>`;
